@@ -1,0 +1,119 @@
+namespace senda
+
+// Dictation state values are part of ABI 1.
+const IDLE: i32 = 0
+const RECORDING: i32 = 1
+const TRANSCRIBING: i32 = 2
+const COMPLETED: i32 = 3
+const CANCELLED: i32 = 4
+const ERROR: i32 = 5
+const STARTING: i32 = 6
+
+@export("senda_abi")
+pub fn abi() -> i32 {
+    1
+}
+
+// The host serializes access and owns the cancellation token. A cancellation
+// event is issued only when the capture or inference task has released its lock.
+@export("senda_transition")
+pub fn transition(state: i32, event: i32) -> i32 {
+    let active = state == STARTING || state == RECORDING || state == TRANSCRIBING
+    if event == 0 && (state == IDLE || state == COMPLETED || state == CANCELLED || state == ERROR) {
+        return STARTING
+    }
+    if event == 1 && state == STARTING { return RECORDING }
+    if event == 2 && state == RECORDING { return TRANSCRIBING }
+    if event == 3 && state == TRANSCRIBING { return COMPLETED }
+    if event == 4 && active { return CANCELLED }
+    if event == 5 && active { return ERROR }
+    -1
+}
+
+@export("senda_audio")
+pub fn audio(duration_ms: i32, peak: f32) -> i32 {
+    if duration_ms < 250 { return 1 }
+    if peak >= 0.003 && peak <= 1.0 { return 0 }
+    2
+}
+
+// Only a return code of 3 permits dispatch. Unknown flags must fail closed.
+@export("senda_enter")
+pub fn enter(pasted: i32, enabled: i32, cancelled: i32, focused: i32) -> i32 {
+    if pasted != 1 || enabled != 1 { return 0 }
+    if cancelled != 0 { return 1 }
+    if focused != 1 { return 2 }
+    3
+}
+
+// Inventory checks are independent of the SHA-256 verification on download.
+@export("senda_model")
+pub fn model(size: i64, magic: u32) -> i32 {
+    if size >= 1_000_000 && magic == 0x67676d6c { return 1 }
+    0
+}
+
+// The host calculates the same UTC cutoff as the previous store. No transcript
+// or key material crosses this boundary. The new entry reserves one slot.
+@export("senda_history")
+pub fn history(created: i64, cutoff: i64, retained: i32) -> i32 {
+    if retained < 0 || retained >= 500 { return 0 }
+    if created >= cutoff { return 1 }
+    0
+}
+
+test "model inventory rejects partial and foreign files" {
+    assert model(999_999, 0x67676d6c) == 0
+    assert model(1_000_000, 0x67676d6c) == 1
+    assert model(5_000_000_000, 0x67676d6c) == 1
+    assert model(5_000_000_000, 0) == 0
+}
+
+test "retention and capacity boundaries" {
+    assert history(864_000_000_000, 864_000_000_000, 499) == 1
+    assert history(864_000_000_000, 864_000_000_001, 0) == 0
+    assert history(864_000_000_001, 864_000_000_000, 0) == 1
+    assert history(864_000_000_000, 0, 500) == 0
+}
+
+test "transitions reject overlaps and late completions" {
+    assert transition(IDLE, 0) == STARTING
+    assert transition(STARTING, 1) == RECORDING
+    assert transition(RECORDING, 2) == TRANSCRIBING
+    assert transition(TRANSCRIBING, 3) == COMPLETED
+    assert transition(TRANSCRIBING, 0) == -1
+    assert transition(RECORDING, 1) == -1
+    assert transition(STARTING, 2) == -1
+    assert transition(COMPLETED, 3) == -1
+    assert transition(CANCELLED, 3) == -1
+    assert transition(-1, 0) == -1
+    assert transition(RECORDING, 99) == -1
+}
+
+test "failed and cancelled sessions allow retry" {
+    for state in [STARTING, RECORDING, TRANSCRIBING] {
+        assert transition(state, 4) == CANCELLED
+        assert transition(state, 5) == ERROR
+    }
+    for state in [COMPLETED, CANCELLED, ERROR] {
+        assert transition(state, 0) == STARTING
+    }
+}
+
+test "audio boundaries" {
+    assert audio(249, 1.0) == 1
+    assert audio(250, 0.003) == 0
+    assert audio(250, 0.002) == 2
+    assert audio(1000, 0.0) == 2
+    assert audio(1000, 1.0) == 0
+}
+
+test "enter requires every precondition" {
+    assert enter(1, 1, 0, 1) == 3
+    assert enter(0, 1, 0, 1) == 0
+    assert enter(1, 0, 0, 1) == 0
+    assert enter(1, 1, 1, 1) == 1
+    assert enter(1, 1, 0, 0) == 2
+    assert enter(1, 1, -1, 1) == 1
+    assert enter(1, 1, 0, -1) == 2
+}

@@ -40,10 +40,16 @@ pub fn available(directory: &Path, file: &str) -> bool {
         return false;
     }
     let mut magic = [0; 4];
-    std::fs::File::open(path)
+    if std::fs::File::open(path)
         .and_then(|mut f| f.read_exact(&mut magic))
-        .is_ok()
-        && magic == *b"lmgg"
+        .is_err()
+    {
+        return false;
+    }
+    #[cfg(feature = "blood")]
+    return crate::blood::valid_model(metadata.len(), magic);
+    #[cfg(not(feature = "blood"))]
+    return magic == *b"lmgg";
 }
 pub fn installed(directory: &Path, current: &str) -> Vec<String> {
     let mut items: Vec<String> = CATALOG

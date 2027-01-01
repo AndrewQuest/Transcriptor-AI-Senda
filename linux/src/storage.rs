@@ -90,6 +90,26 @@ pub fn save_settings(settings: &Settings) -> Result<()> {
 pub fn history_path() -> PathBuf {
     data_dir().join("history.enc")
 }
+fn retain_history<T: std::borrow::Borrow<Entry>>(
+    entries: impl IntoIterator<Item = T>,
+) -> Result<Vec<T>> {
+    let cutoff = now().saturating_sub(30 * 86400);
+    let mut keep = Vec::new();
+    for entry in entries {
+        #[cfg(feature = "blood")]
+        let retain = crate::blood::keep_history(entry.borrow().created, cutoff, keep.len())
+            .context("History retention check failed; file preserved")?;
+        #[cfg(not(feature = "blood"))]
+        let retain = entry.borrow().created >= cutoff;
+        if retain {
+            keep.push(entry);
+            if keep.len() == 500 {
+                break;
+            }
+        }
+    }
+    Ok(keep)
+}
 pub fn read_history(key: &[u8; 32]) -> Result<Vec<Entry>> {
     let path = history_path();
     if !path.exists() {
@@ -104,21 +124,15 @@ pub fn read_history(key: &[u8; 32]) -> Result<Vec<Entry>> {
     let plain = cipher
         .decrypt(Nonce::from_slice(&bytes[1..13]), &bytes[13..])
         .map_err(|_| anyhow::anyhow!("History could not be decrypted; file preserved"))?;
-    let mut records: Vec<Entry> = serde_json::from_slice(&plain)?;
-    records.retain(|e| e.created >= now().saturating_sub(30 * 86400));
-    records.truncate(500);
-    Ok(records)
+    let records: Vec<Entry> = serde_json::from_slice(&plain)?;
+    retain_history(records)
 }
 pub fn write_history(key: &[u8; 32], entries: &[Entry]) -> Result<()> {
     let cipher =
         Aes256Gcm::new_from_slice(key).map_err(|_| anyhow::anyhow!("Invalid history key"))?;
     let mut nonce = [0u8; 12];
     rand::rngs::OsRng.fill_bytes(&mut nonce);
-    let keep: Vec<&Entry> = entries
-        .iter()
-        .filter(|e| e.created >= now().saturating_sub(30 * 86400))
-        .take(500)
-        .collect();
+    let keep = retain_history(entries)?;
     let encrypted = cipher
         .encrypt(
             Nonce::from_slice(&nonce),

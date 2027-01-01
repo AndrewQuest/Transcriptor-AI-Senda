@@ -1,0 +1,18 @@
+[package]
+name = "senda-ui"
+version = "0.4.0-alpha.2"
+edition = "2024"
+publish = false
+
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["wayland","x11"] }
+serde_json = "1"
+async-channel = "2"
+
+[profile.dev]
+debug = 0
+
+[patch.crates-io]
+gpui = { path = "target/gpui-0.3.0" }
+gpui-macros = { path = "target/gpui-macros-0.3.0" }

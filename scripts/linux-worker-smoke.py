@@ -96,7 +96,8 @@ try:
         identifier = "silence-" + str(sequence)
         send(identifier, "transcribe", payload=audio[:44] + bytes(len(pcm)))
         reply = receive()
-        assert reply["id"] == identifier and reply["kind"] == "error" and reply["error"] == "No speech detected.", reply
+        assert (reply["id"] == identifier and reply["kind"] == "error"
+                and reply["error"] in ("No speech detected", "No speech detected.")), reply
     if args.protocol_only:
         result = {"protocol": 1, "sequentialRequests": 20, "result": "passed"}
     else:
@@ -108,7 +109,10 @@ try:
         assert result["data"]["model"] == args.model.name
         assert "CPU" in result["data"]["engine"]
         result["wallSeconds"] = round(time.monotonic() - start, 3)
-    result["environment"] = "VirtualBox VM; CPU; Flatpak" if args.flatpak else "VirtualBox VM; CPU; native worker"
+    product = Path("/sys/class/dmi/id/product_name")
+    system = "VirtualBox VM" if product.is_file() and product.read_text().strip() == "VirtualBox" else (
+        "WSL" if "microsoft" in os.uname().release.lower() else "Linux")
+    result["environment"] = system + ("; CPU; Flatpak" if args.flatpak else "; CPU; native worker")
     result["fixture"] = args.wave.name if args.wave else "generated silence in RAM"
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     send("shutdown", "shutdown")

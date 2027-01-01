@@ -1,5 +1,5 @@
 #ifndef PublishDir
-  #define PublishDir "..\artifacts\publish\win-x64"
+  #define PublishDir "..\artifacts\publish\senda-native"
 #endif
 #ifndef AppVersion
   #error Pass /DAppVersion with the published application version.
@@ -24,7 +24,7 @@ OutputBaseFilename=Senda-Setup-{#AppVersion}-win-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile=..\src\Transcriptor.App\Assets\Senda.ico
+SetupIconFile=..\migration\native\assets\Senda.ico
 UninstallDisplayIcon={app}\Senda.exe
 CloseApplications=yes
 RestartApplications=no

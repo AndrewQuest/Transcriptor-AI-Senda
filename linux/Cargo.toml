@@ -1,7 +1,11 @@
 [package]
 name = "senda-linux"
-version = "0.3.0-alpha.2"
+version = "0.4.0-alpha.2"
 edition = "2024"
+
+[features]
+default = ["blood"]
+blood = []
 
 [dependencies]
 anyhow = "1"

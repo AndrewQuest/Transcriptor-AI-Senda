@@ -1,4 +1,4 @@
-param([string]$PublishDirectory = 'artifacts/publish/win-x64', [string]$OutputDirectory = 'artifacts/installer', [string]$CompilerPath = $env:INNO_SETUP_COMPILER)
+param([string]$PublishDirectory = 'artifacts/publish/senda-native', [string]$OutputDirectory = 'artifacts/installer', [string]$CompilerPath = $env:INNO_SETUP_COMPILER)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (![IO.Path]::IsPathRooted($PublishDirectory)) { $PublishDirectory = Join-Path $repoRoot $PublishDirectory }
@@ -9,7 +9,7 @@ if (!$CompilerPath) {
     }
 }
 if (!$CompilerPath -or !(Test-Path -LiteralPath $CompilerPath)) { throw 'Prepara Inno Setup con ./scripts/install-inno.ps1 o define INNO_SETUP_COMPILER.' }
-$version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $PublishDirectory 'Senda.dll')).Version.ToString(3)
+$version = (Get-Item (Join-Path $PublishDirectory 'Senda.exe')).VersionInfo.ProductVersion
 & $CompilerPath "/DAppVersion=$version" "/DPublishDir=$PublishDirectory" "/DOutputDir=$OutputDirectory" (Join-Path $repoRoot 'installer/Senda.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del instalador.' }
 $installer = Join-Path $OutputDirectory "Senda-Setup-$version-win-x64.exe"

@@ -13,3 +13,4 @@ models/
 *.onnx
 *.zip
 *.user
+/migration/desktop/target/

@@ -1,4 +1,6 @@
 mod audio;
+#[cfg(feature = "blood")]
+mod blood;
 mod i18n;
 mod ipc;
 mod models;
@@ -13,6 +15,8 @@ use serde_json::{Value, json};
 use std::{cell::RefCell, rc::Rc};
 
 struct State {
+    #[cfg(feature = "blood")]
+    session: blood::Session,
     settings: storage::Settings,
     worker: Option<ipc::Worker>,
     capture: Option<audio::Capture>,
@@ -62,6 +66,7 @@ struct Ui {
     login: adw::SwitchRow,
     save: gtk::Button,
     download: gtk::Button,
+    progress: gtk::ProgressBar,
     shortcut: gtk::Button,
     keyboard: gtk::Button,
     clear: gtk::Button,
@@ -174,6 +179,9 @@ impl Ui {
                     .collect::<String>()
             });
         let busy = state.capture.is_some() || state.active.is_some();
+        if state.active.is_none() {
+            self.progress.set_visible(false);
+        }
         for widget in [
             self.save.upcast_ref::<gtk::Widget>(),
             self.download.upcast_ref(),
@@ -308,6 +316,10 @@ fn cancel(state: &Rc<RefCell<State>>, ui: &Ui) {
     s.generation += 1;
     s.cancelled = true;
     s.capture.take();
+    #[cfg(feature = "blood")]
+    if s.active.is_none() {
+        s.session.abort(true);
+    }
     if let Some(worker) = s.worker.as_mut() {
         let _ = worker.send("cancel", json!({}), vec![]);
     }
@@ -336,6 +348,7 @@ async fn begin(
     if state.borrow().capture.is_some() {
         return Ok(());
     }
+    let generation = state.borrow().generation;
     let focus = state.borrow().focus.clone();
     let target = if external {
         focus.as_ref().and_then(|f| f.current.borrow().clone())
@@ -351,17 +364,29 @@ async fn begin(
             let _ = error;
         }
     }
+    // Portal validation can yield to another start or Esc.
+    if state.borrow().generation != generation || state.borrow().active.is_some() {
+        return Ok(());
+    }
     let devices = audio::devices();
     let microphone = state.borrow().settings.microphone.clone();
     let device = devices
         .iter()
         .find(|d| d.display_name().as_str() == microphone);
-    let capture = audio::Capture::start(device, events.clone())?;
     let mut s = state.borrow_mut();
     if s.worker.is_none() {
-        s.worker = Some(ipc::Worker::start(&storage::data_dir(), events)?);
+        s.worker = Some(ipc::Worker::start(&storage::data_dir(), events.clone())?);
     }
     configure(&mut s)?;
+    #[cfg(feature = "blood")]
+    anyhow::ensure!(s.session.start(), "Blood rejected capture start");
+    let capture = audio::Capture::start(device, events);
+    #[cfg(feature = "blood")]
+    if capture.is_err() || !s.session.ready() {
+        s.session.abort(false);
+        anyhow::bail!("Capture did not become ready");
+    }
+    let capture = capture?;
     s.generation += 1;
     s.cancelled = false;
     s.target = target;
@@ -392,12 +417,31 @@ fn finish(state: &Rc<RefCell<State>>, ui: &Ui) -> Result<()> {
     let Some(capture) = s.capture.take() else {
         return Ok(());
     };
-    let audio = capture.finish()?;
-    let id =
-        s.worker
-            .as_mut()
-            .context("Worker unavailable")?
-            .send("transcribe", json!({}), audio)?;
+    let result = (|| -> Result<Option<String>> {
+        #[cfg(feature = "blood")]
+        anyhow::ensure!(s.session.stop(), "Blood rejected capture stop");
+        let audio = capture.finish()?;
+        #[cfg(feature = "blood")]
+        if let Err(message) = blood::validate_audio(&audio) {
+            use zeroize::Zeroize;
+            let mut audio = audio;
+            audio.zeroize();
+            ui.status(&s, message);
+            ui.notify(&s, message);
+            return Ok(None);
+        }
+        let worker = s.worker.as_mut().context("Worker unavailable")?;
+        Ok(Some(worker.send("transcribe", json!({}), audio)?))
+    })();
+    let Ok(Some(id)) = result else {
+        #[cfg(feature = "blood")]
+        s.session.abort(false);
+        if result.is_err() {
+            ui.app.withdraw_notification("dictation");
+        }
+        ui.refresh(&s);
+        return result.map(|_| ());
+    };
     s.active = Some(id);
     ui.status(&s, "Transcribiendo…");
     ui.notify(
@@ -407,13 +451,18 @@ fn finish(state: &Rc<RefCell<State>>, ui: &Ui) -> Result<()> {
     ui.refresh(&s);
     Ok(())
 }
-async fn accept(state: Rc<RefCell<State>>, ui: Ui, data: Value) -> Result<()> {
+async fn accept(state: Rc<RefCell<State>>, ui: Ui, data: Value, generation: u64) -> Result<()> {
     let text = data["text"].as_str().unwrap_or_default().to_string();
-    ui.last.buffer().set_text(&text);
-    let (generation, target, focus, auto_enter, modifiers, remote) = {
-        let s = state.borrow();
+    let (target, focus, auto_enter, modifiers, remote) = {
+        let mut s = state.borrow_mut();
+        if s.generation != generation || s.cancelled {
+            if s.cancelled {
+                s.active = None;
+                ui.refresh(&s);
+            }
+            return Ok(());
+        }
         (
-            s.generation,
             s.target.clone(),
             s.focus.clone(),
             s.auto_enter,
@@ -421,6 +470,7 @@ async fn accept(state: Rc<RefCell<State>>, ui: Ui, data: Value) -> Result<()> {
             s.remote.clone(),
         )
     };
+    ui.last.buffer().set_text(&text);
     let mut status = "Texto listo para copiar.";
     if let (Some(target), Some(focus)) = (&target, &focus) {
         if focus
@@ -444,6 +494,8 @@ async fn accept(state: Rc<RefCell<State>>, ui: Ui, data: Value) -> Result<()> {
                         let s = state.borrow();
                         s.generation == generation && !s.cancelled
                     };
+                    #[cfg(feature = "blood")]
+                    let still_live = blood::can_enter(auto_enter, still_live);
                     if modifiers && still_live {
                         if let Some(remote) = remote {
                             if remote.enter().await.is_ok() {
@@ -457,7 +509,9 @@ async fn accept(state: Rc<RefCell<State>>, ui: Ui, data: Value) -> Result<()> {
     }
     let mut s = state.borrow_mut();
     if s.generation != generation || s.cancelled {
-        s.active = None;
+        if s.cancelled {
+            s.active = None;
+        }
         ui.refresh(&s);
         return Ok(());
     }
@@ -486,10 +540,14 @@ async fn accept(state: Rc<RefCell<State>>, ui: Ui, data: Value) -> Result<()> {
 }
 
 fn build(app: &adw::Application, background: bool) -> Result<()> {
+    #[cfg(feature = "blood")]
+    anyhow::ensure!(blood::compatible(), "Incompatible Senda Blood ABI");
     let settings = storage::load_settings()?;
     let (events, receiver) = async_channel::bounded::<Value>(64);
     let worker = ipc::Worker::start(&storage::data_dir(), events.clone())?;
     let state = Rc::new(RefCell::new(State {
+        #[cfg(feature = "blood")]
+        session: blood::Session::default(),
         settings: settings.clone(),
         worker: Some(worker),
         capture: None,
@@ -650,12 +708,17 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
         .css_classes(["suggested-action"])
         .build();
     let download = gtk::Button::new();
+    let progress = gtk::ProgressBar::builder()
+        .show_text(true)
+        .visible(false)
+        .build();
     let shortcut = gtk::Button::new();
     let keyboard = gtk::Button::new();
     let enter_limit = note();
     let shortcut_help = note();
     for child in [
         download.upcast_ref::<gtk::Widget>(),
+        progress.upcast_ref(),
         shortcut.upcast_ref(),
         keyboard.upcast_ref(),
         enter_limit.upcast_ref(),
@@ -720,6 +783,7 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
         login,
         save,
         download,
+        progress,
         shortcut,
         keyboard,
         clear,
@@ -1002,6 +1066,8 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
                 Ok(id) => {
                     state.active = Some(id);
                     state.cancelled = false;
+                    u.progress.set_fraction(0.);
+                    u.progress.set_visible(true);
                     u.status(&state, "Descargando modelo…");
                     u.refresh(&state);
                 }
@@ -1104,17 +1170,28 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
                     Ok(())
                 }
                 "transcript" => {
-                    let live = {
-                        let state = s.borrow();
-                        state.active.as_deref() == message["id"].as_str() && !state.cancelled
-                    };
-                    if live {
+                    let mut state = s.borrow_mut();
+                    if state.active.is_none() || state.active.as_deref() != message["id"].as_str() {
+                        continue;
+                    }
+                    if !state.cancelled {
+                        #[cfg(feature = "blood")]
+                        if !state.session.complete() {
+                            // A duplicate reply cannot dispatch the text twice.
+                            continue;
+                        }
+                        let generation = state.generation;
                         let delivery_state = s.clone();
                         let delivery_ui = u.clone();
                         let data = message["data"].clone();
                         glib::MainContext::default().spawn_local(async move {
-                            if let Err(error) =
-                                accept(delivery_state.clone(), delivery_ui.clone(), data).await
+                            if let Err(error) = accept(
+                                delivery_state.clone(),
+                                delivery_ui.clone(),
+                                data,
+                                generation,
+                            )
+                            .await
                             {
                                 delivery_state.borrow_mut().active = None;
                                 delivery_ui.status(
@@ -1127,10 +1204,24 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
                         });
                         Ok(())
                     } else {
-                        s.borrow_mut().active = None;
-                        u.refresh(&s.borrow());
+                        #[cfg(feature = "blood")]
+                        state.session.abort(true);
+                        state.active = None;
+                        u.refresh(&state);
                         Ok(())
                     }
+                }
+                "progress" => {
+                    let state = s.borrow();
+                    if !state.cancelled
+                        && state.active.is_some()
+                        && state.active.as_deref() == message["id"].as_str()
+                    {
+                        if let Some(fraction) = message["data"]["progress"].as_f64() {
+                            u.progress.set_fraction(fraction.clamp(0., 1.));
+                        }
+                    }
+                    Ok(())
                 }
                 "downloaded" => (|| -> Result<()> {
                     let mut state = s.borrow_mut();
@@ -1156,7 +1247,10 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
                 "cancelled" | "error" => {
                     let mut state = s.borrow_mut();
                     if state.active.as_deref() == message["id"].as_str() {
+                        #[cfg(feature = "blood")]
+                        state.session.abort(kind == "cancelled");
                         state.active = None;
+                        u.app.withdraw_notification("dictation");
                         u.status(
                             &state,
                             if kind == "cancelled" {
@@ -1171,6 +1265,9 @@ fn build(app: &adw::Application, background: bool) -> Result<()> {
                 }
                 "disconnected" => {
                     let mut state = s.borrow_mut();
+                    #[cfg(feature = "blood")]
+                    state.session.abort(false);
+                    state.generation += 1;
                     state.worker.take();
                     state.capture.take();
                     state.active = None;

@@ -1,5 +1,5 @@
 Add-Type -AssemblyName System.Drawing
-$destination = Join-Path $PSScriptRoot '../src/Transcriptor.App/Assets/Senda.ico'
+$destination = Join-Path $PSScriptRoot '../migration/native/assets/Senda.ico'
 $sizes = @(16, 24, 32, 48, 64, 128, 256)
 $frames = @()
 foreach ($size in $sizes) {

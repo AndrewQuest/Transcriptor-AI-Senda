@@ -1,10 +1,10 @@
 # Capturas de Senda
 
-Vistas de la interfaz Windows con datos de demostración. Los efectos de transparencia pueden variar según el equipo y la configuración de Windows.
+Windows se muestra con un perfil temporal. La captura de Linux corresponde al Flatpak con audio sintético y sin acceso a la ventana de destino.
 
 | Archivo | Vista |
 | --- | --- |
-| windows-home.png | Inicio en modo oscuro |
+| windows-home.png | Inicio en español y tema oscuro |
 | windows-settings.png | Ajustes y selección del modelo |
-| windows-custom-shortcut.png | Atajo personalizado e interfaz en inglés |
-| windows-capsule.png | Cápsula durante el dictado |
+| windows-english.png | Ajustes en inglés y tema claro |
+| linux-dictation.png | Transcripción lista para copiar |

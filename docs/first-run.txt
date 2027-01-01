@@ -1,4 +1,4 @@
-Senda 0.2.3 — Windows x64
+Senda 0.4.0-alpha.2 — Windows x64
 
 Descomprime toda la carpeta y abre Senda.exe. Conserva las DLL y las carpetas junto al ejecutable.
 
@@ -20,4 +20,4 @@ English: Open Senda.exe with all its DLLs and folders. In Ajustes, set Idioma de
 
 El audio se procesa en RAM y se descarta. El historial local se puede borrar o desactivar desde la aplicación. Los datos personales se guardan en %LOCALAPPDATA%\Senda.
 
-La versión actual usa Whisper para el dictado. Cactus Whistle todavía no está integrado. Consulta docs/validation-status.md en el repositorio para conocer las comprobaciones realizadas y las pendientes.
+La versión actual usa Whisper para el dictado.

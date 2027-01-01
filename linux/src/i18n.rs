@@ -1,14 +1,6 @@
 use std::{collections::HashMap, sync::LazyLock};
 static CATALOG: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    let mut map: HashMap<String, String> = serde_json::from_str(include_str!(
-        "../../src/Transcriptor.Core/Localization/en.json"
-    ))
-    .expect("Embedded core catalog");
-    map.extend(
-        serde_json::from_str::<HashMap<String, String>>(include_str!("../messages.en.json"))
-            .expect("Embedded Linux catalog"),
-    );
-    map
+    serde_json::from_str(include_str!("../messages.en.json")).expect("Embedded Linux catalog")
 });
 pub fn text(english: bool, source: &str) -> String {
     if english {

@@ -1,0 +1,6 @@
+Package {
+    name: "senda"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["senda_abi", "senda_transition", "senda_audio", "senda_enter",
+        "senda_model", "senda_history"] }
+}

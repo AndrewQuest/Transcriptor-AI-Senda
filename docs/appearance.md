@@ -4,7 +4,7 @@
 
 En **Ajustes → Apariencia** puedes elegir el tema oscuro, claro o el tema de Windows. Pulsa **Guardar ajustes** para aplicar y conservar la preferencia.
 
-La opción **Cristal y transparencias** activa las superficies translúcidas cuando Windows lo permite. Desactívala si prefieres fondos sólidos. El alto contraste y las preferencias de accesibilidad del sistema pueden desactivar los efectos.
+La opción **Cristal y transparencias en la cápsula** ajusta la opacidad del indicador de dictado. Desactívala si prefieres un fondo sólido.
 
 ## Cápsula de dictado
 

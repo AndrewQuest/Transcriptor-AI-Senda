@@ -1,162 +1,92 @@
 # Senda
 
-**Tu voz, a tu ritmo.** Dictado local en español e inglés para Windows: mantén un atajo, habla y suéltalo para transcribir y pegar en la aplicación activa.
+**Dictado local en español e inglés para Windows y Linux.** Mantén pulsado un atajo, habla y suéltalo para transcribir. Senda procesa la voz en tu equipo con Whisper. Una vez descargado el modelo, puedes dictar sin conexión.
 
-Funciona con CPU, sin GPU dedicada. La aceleración Vulkan es opcional. El audio permanece en memoria y el historial se guarda cifrado en tu equipo.
+![Inicio de Senda para Windows en modo oscuro](docs/images/windows-home.png)
 
-![Inicio de Senda en modo oscuro](docs/images/windows-home.png)
+## Descargar Senda 0.4.0-alpha.2
 
-## Descargar
-
-| Sistema | Versión disponible | Descarga |
+| Sistema | Descarga | Verificación |
 | --- | --- | --- |
-| **Windows 11 x64** | **0.2.3 · preliminar** | [Instalador EXE recomendado](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/v0.2.3/Senda-Setup-0.2.3-win-x64.exe) · [Página de la versión](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/tag/v0.2.3) |
-| Windows 11 x64, portable | 0.2.3 | [ZIP portable](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/v0.2.3/Senda-0.2.3-Windows-x64.zip) |
-| Linux x64 | 0.3.0-alpha.2 · experimental | [Flatpak y hashes](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/tag/linux-v0.3.0-alpha.2) |
-| macOS | Pendiente | Todavía no hay paquete |
+| **Windows 11 x64** | [Instalador EXE](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/v0.4.0-alpha.2/Senda-Setup-0.4.0-alpha.2-win-x64.exe) | [SHA-256](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/v0.4.0-alpha.2/SHA256SUMS.txt) |
+| Windows 11 x64, portable | [ZIP portable](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/v0.4.0-alpha.2/Senda-0.4.0-alpha.2-Windows-x64.zip) | [SHA-256](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/v0.4.0-alpha.2/SHA256SUMS.txt) |
+| **Linux x64** | [Flatpak](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/linux-v0.4.0-alpha.2/Senda-0.4.0-alpha.2-Linux-x64.flatpak) | [SHA-256](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/download/linux-v0.4.0-alpha.2/Senda-Linux-SHA256SUMS.txt) |
 
-Las versiones se numeran por plataforma: para Windows descarga **0.2.3**. En la página de cada versión, abre **Assets** y selecciona el archivo indicado; los ZIP **Source code** contienen el código fuente.
+Estas versiones son preliminares. Consulta las notas de [Windows](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/tag/v0.4.0-alpha.2) o [Linux](https://github.com/AndrewQuest/Transcriptor-AI-Senda/releases/tag/linux-v0.4.0-alpha.2). En GitHub, los archivos **Source code** contienen el código fuente. Para instalar la aplicación, usa uno de los tres paquetes de la tabla.
 
-Cada release incluye hashes SHA-256. Los artefactos de **Actions** son builds de desarrollo con caducidad; para instalar, utiliza las descargas de **Releases**.
+## Windows
 
-## Instalar en Windows
+Necesitas un micrófono y Windows 11 de 64 bits. El dictado funciona en CPU, sin GPU dedicada ni .NET. El instalador y el ZIP todavía no tienen firma de editor. Antes de abrirlos, compara su [SHA-256](docs/distribution.md#verificar-la-descarga) con el de la publicación.
 
-### Requisitos
+1. Ejecuta el **instalador EXE** con tu usuario habitual y abre Senda desde Inicio. Si elegiste el ZIP, extrae **todo el contenido** en una carpeta nueva y ejecuta `Senda.exe`.
+2. En **Ajustes → Modelo de voz**, elige **Whisper Base** para comenzar y pulsa **Descargar modelo**. También puedes importar un modelo Whisper GGML compatible en formato `.bin`.
+3. Haz clic en un documento, por ejemplo en Bloc de notas. Mantén **Ctrl + Alt + Espacio** mientras hablas y suelta para transcribir y pegar. **Esc** cancela.
+4. Si el destino cambia o el editor bloquea el pegado, abre Senda desde el icono junto al reloj y pulsa **Copiar**. Puedes corregir el último dictado. Senda únicamente permite reemplazarlo si logra verificar que el texto sigue intacto.
 
-- Windows **11 x64** y un micrófono. Esta distribución no declara compatibilidad con Windows 10.
-- CPU compatible; una GPU dedicada es opcional.
-- Internet para descargar la aplicación y el modelo inicial. Después puedes dictar sin conexión.
-- **El instalador y el ZIP incluyen .NET. No necesitas instalar el SDK, Python ni herramientas de programación.**
-- Si aparece un error por bibliotecas de Visual C++, instala el [runtime oficial de Microsoft para x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+La cápsula aparece en el monitor de la aplicación activa. Cerrar la ventana principal deja Senda en la bandeja. Para terminar el proceso elige **Salir** en su icono.
 
-### Instalación recomendada
+### Actualizar
 
-1. Descarga **`Senda-Setup-0.2.3-win-x64.exe`**.
-2. Ejecuta el instalador con tu usuario habitual y conserva la ubicación propuesta.
-3. Abre **Senda** desde el menú Inicio.
-4. En **Ajustes → Modelo de voz**, elige un modelo y pulsa **Descargar modelo**:
+Sal de Senda desde la bandeja y ejecuta el nuevo instalador con el mismo usuario y en la misma ubicación. Si utilizas la versión portable, extrae el ZIP en otra carpeta y actualiza tus accesos directos. Ambas variantes comparten el perfil local. Consulta la [guía de actualización](docs/distribution.md#actualizar) para evitar mezclar archivos de distintas versiones.
 
-   - **Base:** menor consumo; recomendado para empezar en CPU.
-   - **Small:** más capacidad, con mayor uso de memoria y tiempo de procesamiento.
+<details>
+<summary><strong>Ajustes en español e inglés</strong></summary>
 
-5. Espera a que termine la descarga y comprueba que el modelo aparezca preparado.
+![Ajustes en español y tema oscuro](docs/images/windows-settings.png)
 
-La descarga del modelo verifica SHA-256. Ambos modelos son multilingües. También puedes importar un modelo Whisper GGML `.bin` compatible. Senda utiliza Whisper para la transcripción local.
+![Ajustes en inglés y tema claro](docs/images/windows-english.png)
 
-Los ejecutables todavía no tienen firma de editor; Windows puede mostrar una advertencia de reputación. Comprueba el origen y el hash del archivo antes de ejecutarlo.
+</details>
 
-### Alternativa portable
+## Linux
 
-Descarga el ZIP y **extrae todo su contenido** en una carpeta. Ejecuta `Senda.exe` desde esa carpeta; conserva junto a él todas las bibliotecas incluidas. Los modelos, ajustes e historial siguen guardándose en tu perfil de Windows.
+Instala el [Flatpak y sus dependencias](docs/linux-flatpak.md#instalar). Abre Senda, selecciona el micrófono y descarga un modelo. Usa **Grabar / terminar** o autoriza un atajo si tu escritorio lo permite. El motor utiliza CPU.
 
-## Tu primer dictado
+**En Wayland, ten disponible el pegado manual.** Si Senda no puede verificar el destino, deja la transcripción lista para copiar y omite el pegado y Enter automáticos. El estado se muestra mediante notificaciones. La integración con GNOME y KDE y el uso de micrófonos físicos siguen en evaluación.
 
-1. Abre Bloc de notas u otra aplicación y haz clic donde quieras escribir.
-2. Mantén **Ctrl + Alt + Espacio** mientras hablas.
-3. Suelta el atajo: Senda transcribe y despacha el pegado al destino.
-4. Usa **Esc** para cancelar. Si una aplicación bloquea el pegado, abre Senda y pulsa **Copiar**.
+<details>
+<summary><strong>Ver el Flatpak con una transcripción de ejemplo</strong></summary>
 
-La primera transcripción puede tardar más porque carga el modelo. El tiempo depende del modelo, la duración del audio y el hardware.
+![Transcripción local en Linux con audio de prueba](docs/images/linux-dictation.png)
 
-![Cápsula de estado durante la grabación](docs/images/windows-capsule.png)
+</details>
 
-En Windows 0.2.3, la cápsula se sitúa abajo en el monitor de la aplicación de destino y conserva esa posición durante el dictado. Cerrar la ventana principal deja Senda en la bandeja: para terminar el proceso, abre su icono junto al reloj y elige **Salir**.
+## Modelos de voz
 
-## Actualizar una instalación existente
+Los cinco modelos son multilingües. El tamaño de la descarga es independiente de la memoria necesaria para ejecutar el modelo.
 
-**Senda todavía no tiene actualización automática.** Para actualizar, descarga y ejecuta el instalador de la nueva versión.
+| Modelo de OpenAI | Descarga aproximada |
+| --- | ---: |
+| Whisper Tiny | 31 MiB |
+| Whisper Base | 57 MiB |
+| Whisper Small | 181 MiB |
+| Whisper Medium | 514 MiB |
+| Whisper Large v3 Turbo | 548 MiB |
 
-### Si utilizas el instalador EXE
+Senda comprueba la suma SHA-256 de cada descarga. En **Modelos instalados**, selecciona **Usar como predeterminado** para conservar la elección al reiniciar. Antes de borrar el modelo activo, elige otro. Puedes volver a descargar cualquier modelo del catálogo. Liberarlo de la memoria tras un periodo de inactividad conserva el archivo en disco.
 
-1. Abre el icono de Senda junto al reloj —puede estar dentro de **Mostrar iconos ocultos**— y pulsa **Salir**.
-2. Descarga el instalador de la nueva versión **para Windows**.
-3. Ejecútalo con el **mismo usuario** y conserva la **misma ubicación de instalación**.
-4. Abre Senda desde el menú Inicio y comprueba la versión en la parte inferior izquierda.
+## Preferencias de dictado
 
-**El instalador permite actualizar la instalación existente.** No necesitas desinstalar antes. Los modelos, ajustes e historial se guardan por separado en `%LOCALAPPDATA%\Senda`.
+- **Idioma**. La interfaz y el idioma del dictado se configuran por separado. Para frases cortas, prueba un idioma fijo en lugar de la detección automática.
+- **Atajo en Windows**. Elige **Personalizado → Grabar atajo**, pulsa la combinación y guarda los ajustes.
+- **Aceleración en Windows**. CPU es la opción inicial. Si tienes una GPU y un controlador compatibles, puedes seleccionar Vulkan y guardar. La primera transcripción incluye la carga del modelo.
+- **Puntuación en Windows**. La guía experimental requiere seleccionar español o inglés. Revisa el texto antes de enviarlo.
 
-Si el instalador indica que Senda sigue abierta, vuelve a salir desde la bandeja; cerrar solo su ventana la mantiene en segundo plano.
-
-### Si utilizas el ZIP portable
-
-Sal de Senda, extrae el nuevo ZIP en **una carpeta nueva** y abre el nuevo `Senda.exe`. Actualiza tus accesos directos para que apunten a esa carpeta. Esto evita mezclar bibliotecas de distintas versiones. Los datos del mismo usuario siguen en `%LOCALAPPDATA%\Senda`.
-
-Una copia portable es independiente de la instalada en `%LOCALAPPDATA%\Programs\Senda`. Comprueba que tus accesos directos apunten a la copia que quieras utilizar.
-
-## Ajustes útiles
-
-Pulsa **Guardar ajustes** después de realizar cambios. El botón permanece visible al desplazarte por Ajustes.
-
-| Opción | Para qué sirve |
-| --- | --- |
-| Idioma de la interfaz | Cambia los menús entre español e inglés. Es independiente del idioma del audio. |
-| Idioma del dictado | Español, inglés o detección automática. Elegir uno fijo puede ayudar con frases cortas. |
-| Atajo personalizado | Selecciona **Personalizado… → Grabar atajo**, pulsa y suelta la combinación y guarda. |
-| Apariencia | Tema oscuro, claro o del sistema; cristal y transparencias opcionales. |
-| Micrófono | Selecciona el dispositivo que quieras usar. |
-| Aceleración | CPU por defecto; Vulkan opcional con GPU y controlador compatibles. Si se solicita, sal desde la bandeja y vuelve a abrir la app. |
-| Liberar modelo | Reduce el tiempo que el modelo permanece en memoria al dejar de dictar. |
-| Guiar puntuación | Experimental y apagado inicialmente; solo se aplica con idioma fijo. Puede introducir errores. |
-
-### Enter automático: apagado inicialmente
-
-La opción **Pulsar Enter automáticamente después de pegar** es voluntaria. Su advertencia permanece visible:
+**Enter automático está desactivado inicialmente.**
 
 > Al activar esta opción, Senda pulsará Enter después de pegar cada dictado. Esto puede enviar mensajes, confirmar acciones o ejecutar comandos según la aplicación.
 
-Se omite si las comprobaciones de entrega fallan. El despacho de Enter no demuestra que una aplicación externa haya enviado o recibido un mensaje.
+Senda omite Enter si fallan las comprobaciones de entrega. La pulsación de una tecla no confirma que otra aplicación haya recibido un mensaje.
 
-<details>
-<summary><strong>Ver ajustes y modelos</strong></summary>
+## Privacidad
 
-![Ajustes y selección de modelo en Windows](docs/images/windows-settings.png)
+El audio permanece en memoria y se descarta tras cada dictado, con un límite de dos minutos. El historial de texto es opcional, con un máximo de 500 entradas y 30 días. Windows utiliza DPAPI y guarda los datos en `%LOCALAPPDATA%\Senda`. Linux utiliza una clave protegida por el almacén de secretos del escritorio. Senda no envía las grabaciones a un servicio de transcripción.
 
-</details>
+## Documentación
 
-<details>
-<summary><strong>Ver atajo personalizado e interfaz en inglés</strong></summary>
-
-![Configuración de atajo personalizado en inglés](docs/images/windows-custom-shortcut.png)
-
-</details>
-
-*Capturas de las vistas reales de Windows 0.2.3 con datos de demostración. No muestran el historial del usuario.*
-
-## Privacidad y datos
-
-- Audio únicamente en RAM, con un máximo de **dos minutos por grabación**; se descarta al terminar.
-- Historial de texto opcional, cifrado con DPAPI para el usuario de Windows: hasta **500 entradas y 30 días**.
-- Modelos, configuración e historial: `%LOCALAPPDATA%\Senda`.
-- Archivos instalados por defecto: `%LOCALAPPDATA%\Programs\Senda`.
-- La transcripción es local. No hay telemetría ni comprobación automática de actualizaciones.
-- La desinstalación conserva los datos para reinstalar. Borrar manualmente `%LOCALAPPDATA%\Senda` elimina modelos, ajustes e historial.
-- La corrección reemplaza el último texto solo cuando puede verificar que sigue intacto; en otros casos permite copiarlo.
-
-## Linux: alpha experimental con Flatpak
-
-La versión Linux ofrece interfaz GTK4/libadwaita, transcripción local con CPU y modelos Whisper multilingües. El paquete incluye los componentes necesarios del motor.
-
-**En GNOME y KDE con Wayland, utiliza Copiar y pega manualmente.** Las restricciones de Flatpak impiden verificar el campo externo; esta alpha omite el pegado y Enter automáticos. El estado del dictado utiliza notificaciones del escritorio. La compatibilidad con micrófonos físicos aún no está confirmada.
-
-Consulta la [instalación y los permisos del Flatpak](docs/linux-flatpak.md). Actualmente no hay paquete para macOS.
-
-## Problemas frecuentes
-
-| Problema | Qué comprobar |
-| --- | --- |
-| No encuentras el instalador | Abre Releases, selecciona la versión de tu sistema y despliega Assets. |
-| La app sigue mostrando una versión anterior | Sal desde la bandeja, instala la nueva versión y abre el acceso del menú Inicio. Revisa si tu acceso directo apunta a una copia portable antigua. |
-| Senda dice que ya está activa | Abre la instancia desde la bandeja o sal de ella antes de iniciar otra copia. |
-| No transcribe | Comprueba modelo preparado, micrófono seleccionado y permisos de micrófono de Windows. |
-| No pega en una aplicación | Prueba primero en Bloc de notas. Aplicaciones elevadas, campos protegidos y algunos editores pueden bloquear el pegado; utiliza Copiar. |
-| Tarda al terminar | Prueba Base, revisa el backend mostrado y considera que la primera ejecución carga el modelo. Más hilos de CPU no garantizan mayor velocidad. |
-| Puntuación imperfecta | Compara Base/Small e idioma fijo. Whisper genera la puntuación; no hay reescritura con LLM. |
-
-## Más información
-
-- [Arquitectura y diagrama de componentes](docs/architecture.md).
-- [Instalación y actualización](docs/distribution.md).
-- [Temas y cápsula de dictado](docs/appearance.md).
-- [Instalación y permisos en Linux](docs/linux-flatpak.md).
-
-La precisión y el consumo dependen del modelo, la voz y el equipo. Senda no incluye transcripción en streaming, comandos por voz ni reescritura con LLM.
+- [Instalación, actualización y desinstalación en Windows](docs/distribution.md)
+- [Flatpak y permisos de Linux](docs/linux-flatpak.md)
+- [Apariencia y cápsula](docs/appearance.md)
+- [Arquitectura y diagrama de componentes](docs/architecture.md)
+- [Compilar y probar](migration/README.md)
+- [Licencias de terceros](THIRD-PARTY-NOTICES.md)
